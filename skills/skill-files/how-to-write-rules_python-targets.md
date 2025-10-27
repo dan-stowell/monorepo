@@ -10,7 +10,9 @@ Concise patterns for defining Python targets that use the toolchain-aware macros
 ## Prerequisites
 - Add `rules_python` to `MODULE.bazel` via `bazel_dep` (preferred) or to `WORKSPACE` with `http_archive`.
 - Register a Python toolchain (`python = use_extension(..., "pip")` for Bzlmod or `python_register_toolchains` for WORKSPACE).
-- Lock third-party packages with `pip.parse`/`pip_parse` so labels like `@pypi//requests` exist before you reference them.
+- Lock third-party packages so labels like `@pypi//requests` exist before you reference them:
+  - Bzlmod (preferred): `pip.parse(...)` via `use_extension`
+  - WORKSPACE (legacy): `pip_parse(...)` loaded from `@rules_python//python:pip.bzl`
 
 ## Load the Macros You Need
 ```starlark
@@ -51,7 +53,7 @@ py_binary(
         "//app:app_lib",
         "@pypi//click",
     ],
-    python_version = "PY3",  # Optional; defaults to target toolchain's version.
+    python_version = "PY3",  # Optional; defaults to target toolchain's version. Only valid for py_binary/py_test.
 )
 ```
 
@@ -67,7 +69,7 @@ py_binary(
 ## py_test: Tests and Coverage
 - `py_test` mirrors `py_binary` but integrates with Bazel test runners.
 - Put assertions in `srcs` and reference helpers via `deps`.
-- Use `python_version` if a test must run under a specific interpreter implementation.
+- Use `python_version` if a test must run under a specific interpreter implementation (only valid for py_binary/py_test).
 - Enable coverage with `--collect_code_coverage` and ensure your test depends on all source libraries.
 
 ```starlark
@@ -101,8 +103,7 @@ py_binary(
 
 ## Toolchains and Interpreter Selection
 - Targets automatically resolve the Python runtime registered via toolchains.
-- `python_version = "PY3"` forces the rule to use the Python 3 toolchain even if the global flag requests another runtime; rules_python macros reject `"PY2"`.
-- `srcs_version` (default `"PY3"`) communicates the language level for consumers; set to `"PY3ONLY"` when sources break on Python 2 to catch misuses downstream.
+- `python_version = "PY3"` forces the rule to use the Python 3 toolchain even if the global flag requests another runtime (available on py_binary and py_test only, not py_library); rules_python macros reject `"PY2"`.
 - Multi-runtime setups can use `select()` on `//conditions:default` plus custom config settings to swap toolchains.
 
 ## Validating Targets
